@@ -60,6 +60,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pomodoro: StateFlow<PomodoroState> = _pomodoro.asStateFlow()
     private var timerJob: Job? = null
 
+    // Fase 1 Flows
     val categories = dao.observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val tasks = dao.observeTasks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val habits = dao.observeHabits().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -71,6 +72,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .map { it ?: UserStatsEntity() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserStatsEntity())
 
+    // Fase 2 Flows
     val keyResults = dao.observeKeyResults().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lifeWheel = dao.observeLifeWheel().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val selfProfile: StateFlow<SelfProfileEntity> = dao.observeSelfProfile()
@@ -83,6 +85,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val countdowns = dao.observeCountdowns().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val ganttItems = dao.observeGanttItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val alpenBlocks = dao.observeAlpenBlocks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Fase 3 Flows
+    val fiveW2HItems = dao.observeFiveW2H().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val improvementCycles = dao.observeCycles().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val fiveS: StateFlow<FiveSEntity> = dao.observeFiveS()
+        .map { it ?: FiveSEntity() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FiveSEntity())
+    val scrumItems = dao.observeScrum().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val raciItems = dao.observeRaci().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val processModels = dao.observeProcesses().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val paretoItems = dao.observePareto().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val ishikawaItems = dao.observeIshikawa().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val strategyBoards = dao.observeBoards().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val commItems = dao.observeCommItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val goalsWithProgress: StateFlow<List<GoalWithProgress>> = combine(
         dao.observeGoals(),
@@ -228,6 +244,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dao.insertGanttItem(GanttItemEntity(projectName = "Implantar rotina GTD + Contas v4", startDay = 1, durationDays = 14, progressPercent = 50))
                 dao.insertAlpenBlock(AlpenBlockEntity(title = "Bloco de foco profundo (Manhã)", plannedMinutes = 90))
             }
+
+            if (dao.countPareto() == 0) {
+                dao.upsertFiveS(FiveSEntity(id = 1, seiri = 8, seiton = 7, seiso = 7, seiketsu = 6, shitsuke = 6))
+                dao.insertFiveW2H(
+                    FiveW2HEntity(
+                        what = "Montar estação ergonômica de trabalho",
+                        why = "Evitar fadiga e aumentar foco",
+                        whereText = "Escritório em casa",
+                        whenText = "Este mês",
+                        who = "Eu",
+                        how = "Suporte + iluminação adequada",
+                        costAmount = 180.0
+                    )
+                )
+                dao.insertCycle(ImprovementCycleEntity(framework = "PDCA", title = "Reduzir distrações no trabalho", step1 = "Mapear interrupções", step2 = "Silenciar notificações por 2h", step3 = "Medir pomodoros feitos", step4 = "Padronizar bloco matinal"))
+                dao.insertCycle(ImprovementCycleEntity(framework = "KAIZEN", title = "Tempo de fechamento financeiro", step1 = "Lançar na hora da compra", step2 = "", step3 = "", step4 = "", beforeVal = 60.0, afterVal = 15.0))
+                dao.insertScrum(ScrumItemEntity(sprintName = "Sprint 1", title = "Revisar categorias do Contas v4", points = 3, status = "DONE"))
+                dao.insertScrum(ScrumItemEntity(sprintName = "Sprint 1", title = "Definir OKRs do trimestre", points = 5, status = "SPRINT"))
+                dao.insertRaci(RaciItemEntity(activity = "Fechamento mensal das contas", responsible = "Eu", accountable = "Eu", consulted = "Contador", informed = "Família"))
+                dao.insertProcess(ProcessModelEntity(kind = "TARTARUGA", title = "Processo de Revisão Semanal", field1 = "Inbox GTD + Extrato", field2 = "Semana planejada", field3 = "App Ecossistema", field4 = "Checklist GTD + 50%", field5 = "% tarefas concluídas", field6 = "Acúmulo de pendências"))
+                dao.insertProcess(ProcessModelEntity(kind = "FLUXOGRAMA", title = "Recebeu nova demanda", field1 = "Início", field2 = "Leva menos de 2 min?", field3 = "Fazer agora", field4 = "Agendar / Kanban", field5 = "", field6 = ""))
+                dao.insertPareto(ParetoItemEntity(cause = "Notificações e celular", frequency = 18.0))
+                dao.insertPareto(ParetoItemEntity(cause = "Falta de prioridade clara", frequency = 10.0))
+                dao.insertPareto(ParetoItemEntity(cause = "Tarefas mal estimadas", frequency = 4.0))
+                dao.insertIshikawa(IshikawaEntity(problem = "Atraso na rotina noturna", category6M = "Método", cause = "Falta de horário limite", why1 = "Começo tarde", why2 = "Estendo trabalho", why3 = "Não uso ALPEN 60/40", why4 = "Aceito tudo sem filtro", why5 = "Sem regra pessoal", rootCause = "Definir alarme de encerramento às 19h"))
+                dao.upsertBoard(StrategyBoardEntity(boardType = "SWOT", title = "Análise Pessoal", b1 = "Disciplina e clareza", b2 = "Procrastinação à noite", b3 = "Novos projetos digitais", b4 = "Excesso de compromissos"))
+                dao.upsertBoard(StrategyBoardEntity(boardType = "PESTEL", title = "Cenário Externo", b1 = "Regras fiscais", b2 = "Juros e inflação", b3 = "Trabalho remoto", b4 = "Automação e IA", b5 = "Consumo consciente", b6 = "LGPD / Contratos"))
+                dao.upsertBoard(StrategyBoardEntity(boardType = "CANVAS", title = "Projeto Pessoal", b1 = "Parceiros chave", b2 = "Entrega principal", b3 = "Conhecimento e tempo", b4 = "Proposta de valor clara", b5 = "Atendimento direto", b6 = "Redes e indicação", b7 = "Público-alvo", b8 = "Custos fixos baixos", b9 = "Receita recorrente"))
+                dao.upsertBoard(StrategyBoardEntity(boardType = "PAS", title = "Texto Persuasivo", b1 = "Falta de tempo e controle financeiro", b2 = "Sem sistema, as metas ficam só no papel", b3 = "Um ecossistema único interligado"))
+                dao.upsertBoard(StrategyBoardEntity(boardType = "STORYTELLING", title = "Roteiro 3 Atos", b1 = "Ato 1: Rotina desorganizada", b2 = "Ato 2: Descoberta de métodos claros", b3 = "Ato 3: Consistência e resultados"))
+                dao.insertCommItem(CommItemEntity(kind = "SLIDE", title = "Abertura e Problema", parentOrGroup = "Apresentação", detail = "Contextualizar o desafio", minutes = 3))
+                dao.insertCommItem(CommItemEntity(kind = "SLIDE", title = "Solução e Próximos Passos", parentOrGroup = "Apresentação", detail = "Plano 5W2H", minutes = 5))
+                dao.insertCommItem(CommItemEntity(kind = "MINDMAP", title = "Produtividade", parentOrGroup = "Centro", detail = "Tempo, Metas, Finanças", minutes = 0))
+                dao.insertCommItem(CommItemEntity(kind = "OUTLINE", title = "1. Diagnóstico Inicial", parentOrGroup = "1", detail = "Roda da Vida e Pareto", minutes = 0))
+                dao.insertCommItem(CommItemEntity(kind = "OUTLINE", title = "1.1 Principais Gargalos", parentOrGroup = "1.1", detail = "Ishikawa 6M", minutes = 0))
+            }
         }
     }
 
@@ -235,6 +287,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val current = dao.getUserStatsOnce() ?: UserStatsEntity()
         dao.upsertUserStats(current.copy(xpTotal = (current.xpTotal + points).coerceAtLeast(0)))
     }
+
+    // ======================== FASE 1 ACTIONS ========================
 
     fun addGoal(title: String, objectiveTitle: String, categoryName: String, smartSummary: String) {
         if (title.isBlank()) return
@@ -419,6 +473,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // ======================== FASE 2 ACTIONS ========================
 
     fun addKeyResult(objective: String, title: String, target: Double, unit: String, isKpi: Boolean) {
         if (title.isBlank() || target <= 0.0) return
@@ -632,5 +688,186 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteAlpenBlock(block: AlpenBlockEntity) {
         viewModelScope.launch(Dispatchers.IO) { dao.deleteAlpenBlock(block) }
+    }
+
+    // ======================== FASE 3 ACTIONS ========================
+
+    fun addFiveW2H(what: String, why: String, whereText: String, whenText: String, who: String, how: String, costAmount: Double) {
+        if (what.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertFiveW2H(
+                FiveW2HEntity(
+                    what = what.trim(),
+                    why = why.trim(),
+                    whereText = whereText.trim(),
+                    whenText = whenText.trim(),
+                    who = who.ifBlank { "Eu" }.trim(),
+                    how = how.trim(),
+                    costAmount = costAmount.coerceAtLeast(0.0)
+                )
+            )
+        }
+    }
+
+    fun toggleFiveW2HDone(item: FiveW2HEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.updateFiveW2H(item.copy(isDone = !item.isDone))
+            if (!item.isDone) addXp(15)
+        }
+    }
+
+    fun sendFiveW2HToEcosystem(item: FiveW2HEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertTask(
+                TaskEntity(
+                    title = "5W2H: ${item.what}",
+                    categoryName = "Trabalho",
+                    priority = 1,
+                    dueDateEpochDay = todayEpochDay
+                )
+            )
+            if (item.costAmount > 0.0) {
+                val now = LocalDate.now()
+                dao.insertTransaction(
+                    FinanceTransactionEntity(
+                        epochDay = now.toEpochDay(),
+                        year = _selectedYear.value,
+                        month = _selectedMonth.value,
+                        type = "DESPESA",
+                        accountCode = "CB1",
+                        situation = "A_PAGAR",
+                        categoryGroup = "708 trabalho",
+                        itemName = "5W2H",
+                        description = item.what,
+                        amount = item.costAmount
+                    )
+                )
+            }
+            addXp(10)
+        }
+    }
+
+    fun deleteFiveW2H(item: FiveW2HEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteFiveW2H(item) }
+    }
+
+    fun addCycle(framework: String, title: String, s1: String, s2: String, s3: String, s4: String, beforeVal: Double, afterVal: Double) {
+        if (title.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertCycle(
+                ImprovementCycleEntity(
+                    framework = framework,
+                    title = title.trim(),
+                    step1 = s1.trim(),
+                    step2 = s2.trim(),
+                    step3 = s3.trim(),
+                    step4 = s4.trim(),
+                    beforeVal = beforeVal,
+                    afterVal = afterVal
+                )
+            )
+        }
+    }
+
+    fun toggleCycleDone(item: ImprovementCycleEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.updateCycle(item.copy(isDone = !item.isDone))
+            if (!item.isDone) addXp(15)
+        }
+    }
+
+    fun deleteCycle(item: ImprovementCycleEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteCycle(item) }
+    }
+
+    fun updateFiveS(item: FiveSEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.upsertFiveS(item.copy(id = 1)) }
+    }
+
+    fun addScrum(sprintName: String, title: String, points: Int) {
+        if (title.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertScrum(
+                ScrumItemEntity(
+                    sprintName = sprintName.ifBlank { "Sprint 1" }.trim(),
+                    title = title.trim(),
+                    points = points.coerceIn(1, 21)
+                )
+            )
+        }
+    }
+
+    fun moveScrumStatus(item: ScrumItemEntity, status: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val wasDone = item.status == "DONE"
+            dao.updateScrum(item.copy(status = status))
+            if (!wasDone && status == "DONE") addXp(15)
+        }
+    }
+
+    fun deleteScrum(item: ScrumItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteScrum(item) }
+    }
+
+    fun addRaci(activity: String, r: String, a: String, c: String, i: String) {
+        if (activity.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertRaci(RaciItemEntity(activity.trim(), r.trim(), a.trim(), c.trim(), i.trim()))
+        }
+    }
+
+    fun deleteRaci(item: RaciItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteRaci(item) }
+    }
+
+    fun addProcessModel(kind: String, title: String, f1: String, f2: String, f3: String, f4: String, f5: String, f6: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertProcess(ProcessModelEntity(kind = kind, title = title.trim(), field1 = f1.trim(), field2 = f2.trim(), field3 = f3.trim(), field4 = f4.trim(), field5 = f5.trim(), field6 = f6.trim()))
+        }
+    }
+
+    fun deleteProcessModel(item: ProcessModelEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteProcess(item) }
+    }
+
+    fun addPareto(cause: String, frequency: Double) {
+        if (cause.isBlank() || frequency <= 0.0) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertPareto(ParetoItemEntity(cause = cause.trim(), frequency = frequency))
+        }
+    }
+
+    fun deletePareto(item: ParetoItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deletePareto(item) }
+    }
+
+    fun addIshikawa(problem: String, cat6M: String, cause: String, w1: String, w2: String, w3: String, w4: String, w5: String, root: String) {
+        if (problem.isBlank() || cause.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertIshikawa(IshikawaEntity(problem = problem.trim(), category6M = cat6M, cause = cause.trim(), why1 = w1.trim(), why2 = w2.trim(), why3 = w3.trim(), why4 = w4.trim(), why5 = w5.trim(), rootCause = root.trim()))
+        }
+    }
+
+    fun deleteIshikawa(item: IshikawaEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteIshikawa(item) }
+    }
+
+    fun saveStrategyBoard(board: StrategyBoardEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.upsertBoard(board)
+            addXp(5)
+        }
+    }
+
+    fun addCommItem(kind: String, title: String, parentOrGroup: String, detail: String, minutes: Int) {
+        if (title.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertCommItem(CommItemEntity(kind = kind, title = title.trim(), parentOrGroup = parentOrGroup.trim(), detail = detail.trim(), minutes = minutes.coerceAtLeast(0)))
+        }
+    }
+
+    fun deleteCommItem(item: CommItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteCommItem(item) }
     }
 }
