@@ -224,7 +224,7 @@ data class FiveW2HEntity(
 @Entity(tableName = "improvement_cycles")
 data class ImprovementCycleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val framework: String, // PDCA, OODA, KAIZEN
+    val framework: String,
     val title: String,
     val step1: String,
     val step2: String,
@@ -251,7 +251,7 @@ data class ScrumItemEntity(
     val sprintName: String,
     val title: String,
     val points: Int = 3,
-    val status: String = "BACKLOG" // BACKLOG, SPRINT, DONE
+    val status: String = "BACKLOG"
 )
 
 @Entity(tableName = "raci_items")
@@ -267,7 +267,7 @@ data class RaciItemEntity(
 @Entity(tableName = "process_items")
 data class ProcessModelEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val kind: String, // TARTARUGA, FLUXOGRAMA
+    val kind: String,
     val title: String,
     val field1: String,
     val field2: String,
@@ -300,7 +300,7 @@ data class IshikawaEntity(
 
 @Entity(tableName = "strategy_boards")
 data class StrategyBoardEntity(
-    @PrimaryKey val boardType: String, // SWOT, PESTEL, CANVAS, PAS, STORYTELLING
+    @PrimaryKey val boardType: String,
     val title: String,
     val b1: String = "",
     val b2: String = "",
@@ -316,11 +316,75 @@ data class StrategyBoardEntity(
 @Entity(tableName = "comm_items")
 data class CommItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val kind: String, // SLIDE, INFO, MINDMAP, OUTLINE
+    val kind: String,
     val title: String,
     val parentOrGroup: String,
     val detail: String,
     val minutes: Int = 2
+)
+
+// ======================== FASE 4 ENTITIES ========================
+
+@Entity(tableName = "vision_cards")
+data class VisionCardEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val area: String,
+    val visionText: String,
+    val horizon: String
+)
+
+@Entity(tableName = "custom_lists")
+data class CustomListItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val listName: String,
+    val itemText: String,
+    val isChecklist: Boolean = true,
+    val isDone: Boolean = false
+)
+
+@Entity(tableName = "study_topics")
+data class StudyTopicEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryName: String,
+    val topic: String,
+    val subtopic: String,
+    val isDone: Boolean = false
+)
+
+@Entity(tableName = "bullet_entries")
+data class BulletEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val symbol: String, // •, o, -, x, >
+    val text: String,
+    val epochDay: Long
+)
+
+@Entity(tableName = "roadmap_items")
+data class RoadmapItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val projectTitle: String,
+    val quarter: String, // T1, T2, T3, T4
+    val monthLabel: String,
+    val status: String // Planejado, Em andamento, Concluído
+)
+
+@Entity(tableName = "minimalism_items")
+data class MinimalismItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val itemName: String,
+    val categoryName: String,
+    val decision: String, // Manter, Doar, Vender, Descartar
+    val estimatedValue: Double = 0.0
+)
+
+@Entity(tableName = "tech_sheets")
+data class TechSheetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val productName: String,
+    val portions: Int = 1,
+    val totalCost: Double = 0.0,
+    val markupPercent: Double = 100.0,
+    val ingredientsSummary: String
 )
 
 // ======================== DAO ========================
@@ -333,6 +397,9 @@ interface AppDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCategory(item: CategoryEntity)
+
+    @Delete
+    suspend fun deleteCategory(item: CategoryEntity)
 
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun countCategories(): Int
@@ -617,6 +684,88 @@ interface AppDao {
 
     @Delete
     suspend fun deleteCommItem(item: CommItemEntity)
+
+    // Fase 4
+    @Query("SELECT * FROM vision_cards ORDER BY id DESC")
+    fun observeVisionCards(): Flow<List<VisionCardEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVisionCard(card: VisionCardEntity)
+
+    @Delete
+    suspend fun deleteVisionCard(card: VisionCardEntity)
+
+    @Query("SELECT * FROM custom_lists ORDER BY listName ASC, isDone ASC, id DESC")
+    fun observeCustomLists(): Flow<List<CustomListItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCustomListItem(item: CustomListItemEntity)
+
+    @Update
+    suspend fun updateCustomListItem(item: CustomListItemEntity)
+
+    @Delete
+    suspend fun deleteCustomListItem(item: CustomListItemEntity)
+
+    @Query("SELECT * FROM study_topics ORDER BY categoryName ASC, id DESC")
+    fun observeStudyTopics(): Flow<List<StudyTopicEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStudyTopic(item: StudyTopicEntity)
+
+    @Update
+    suspend fun updateStudyTopic(item: StudyTopicEntity)
+
+    @Delete
+    suspend fun deleteStudyTopic(item: StudyTopicEntity)
+
+    @Query("SELECT * FROM bullet_entries ORDER BY epochDay DESC, id DESC")
+    fun observeBullets(): Flow<List<BulletEntryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBullet(item: BulletEntryEntity)
+
+    @Update
+    suspend fun updateBullet(item: BulletEntryEntity)
+
+    @Delete
+    suspend fun deleteBullet(item: BulletEntryEntity)
+
+    @Query("SELECT * FROM roadmap_items ORDER BY quarter ASC, id ASC")
+    fun observeRoadmap(): Flow<List<RoadmapItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoadmap(item: RoadmapItemEntity)
+
+    @Update
+    suspend fun updateRoadmap(item: RoadmapItemEntity)
+
+    @Delete
+    suspend fun deleteRoadmap(item: RoadmapItemEntity)
+
+    @Query("SELECT * FROM minimalism_items ORDER BY id DESC")
+    fun observeMinimalism(): Flow<List<MinimalismItemEntity>>
+
+    @Query("SELECT COUNT(*) FROM minimalism_items")
+    suspend fun countMinimalism(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMinimalism(item: MinimalismItemEntity)
+
+    @Update
+    suspend fun updateMinimalism(item: MinimalismItemEntity)
+
+    @Delete
+    suspend fun deleteMinimalism(item: MinimalismItemEntity)
+
+    @Query("SELECT * FROM tech_sheets ORDER BY id DESC")
+    fun observeTechSheets(): Flow<List<TechSheetEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTechSheet(item: TechSheetEntity)
+
+    @Delete
+    suspend fun deleteTechSheet(item: TechSheetEntity)
 }
 
 @Database(
@@ -648,9 +797,16 @@ interface AppDao {
         ParetoItemEntity::class,
         IshikawaEntity::class,
         StrategyBoardEntity::class,
-        CommItemEntity::class
+        CommItemEntity::class,
+        VisionCardEntity::class,
+        CustomListItemEntity::class,
+        StudyTopicEntity::class,
+        BulletEntryEntity::class,
+        RoadmapItemEntity::class,
+        MinimalismItemEntity::class,
+        TechSheetEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -690,13 +846,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS vision_cards (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, area TEXT NOT NULL, visionText TEXT NOT NULL, horizon TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS custom_lists (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, listName TEXT NOT NULL, itemText TEXT NOT NULL, isChecklist INTEGER NOT NULL, isDone INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS study_topics (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, categoryName TEXT NOT NULL, topic TEXT NOT NULL, subtopic TEXT NOT NULL, isDone INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS bullet_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, symbol TEXT NOT NULL, text TEXT NOT NULL, epochDay INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS roadmap_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, projectTitle TEXT NOT NULL, quarter TEXT NOT NULL, monthLabel TEXT NOT NULL, status TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS minimalism_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, itemName TEXT NOT NULL, categoryName TEXT NOT NULL, decision TEXT NOT NULL, estimatedValue REAL NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS tech_sheets (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, productName TEXT NOT NULL, portions INTEGER NOT NULL, totalCost REAL NOT NULL, markupPercent REAL NOT NULL, ingredientsSummary TEXT NOT NULL)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "ecossistema_produtividade.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
