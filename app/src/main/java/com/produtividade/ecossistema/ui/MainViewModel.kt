@@ -19,7 +19,7 @@ data class GoalWithProgress(
     val doneTasksCount: Int
 )
 
-data class AccountBalanceUi(
+data class AccountBalanceUi(                                      
     val account: FinanceAccountEntity,
     val currentBalance: Double
 )
@@ -812,7 +812,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addRaci(activity: String, r: String, a: String, c: String, i: String) {
         if (activity.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertRaci(RaciItemEntity(activity.trim(), r.trim(), a.trim(), c.trim(), i.trim()))
+            dao.insertRaci(
+                RaciItemEntity(
+                    activity = activity.trim(),
+                    responsible = r.trim(),
+                    accountable = a.trim(),
+                    consulted = c.trim(),
+                    informed = i.trim()
+                )
+            )
         }
     }
 
