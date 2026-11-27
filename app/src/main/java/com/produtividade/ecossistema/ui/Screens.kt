@@ -640,19 +640,27 @@ fun EcosystemHubScreen(vm: MainViewModel) {
     var newEventKind by remember { mutableStateOf("AGENDA") }
 
     val roadmapGroups = listOf(
-        "Metas e propósito (Fases 1 + 2 ativas)" to "Objetivos, Metas SMART, Missões/XP, OKR, KPI, Roda da Vida (Radar), Ikigai, Maslow, CHA, Regras",
-        "Tarefas e listas (Fase 1 ativa)" to "GTD, Regra 2 min, Tarefas, Kanban (WIP), Categorias | Próx.: Listas livres, Checklist, Outline",
-        "Tempo e rotina (Fases 1 + 2 ativas)" to "Hoje, Agenda, Lembretes, Pomodoro, Ivy Lee, Hábitos, ALPEN 60/40, Gantt, Contagem Regressiva",
-        "Conhecimento (Fase 2 ativa)" to "Anotações, Zettelkasten (IDs ligados), Flashcards (Repetição Espaçada SM-2)",
-        "Projetos e análise (Fase 3)" to "Próx.: 5W2H, PDCA, OODA, Kaizen, 5S, Scrum, RACI, Pareto 80/20, Ishikawa, SWOT, PESTEL, Canvas",
-        "Comunicação e finanças (Fases 1 + 4)" to "Ativo: Contas Pessoais v4.0 + Orçamento 50% | Próx.: PAS, Storytelling, Minimalismo, Ficha Técnica, Backup"
+        "Metas e propósito (Ativo)" to "Objetivos, Metas SMART, Missões/XP, OKR, KPI, Roda da Vida (Radar), Ikigai, Maslow, CHA, Regras",
+        "Tarefas e tempo (Ativo)" to "Hoje, GTD, Regra 2 min, Tarefas, Kanban, Pomodoro, Ivy Lee, Hábitos, ALPEN 60/40, Gantt, Agenda, Lembretes, Contagem Regressiva",
+        "Projetos e processos (Fase 3 Ativa)" to "5W2H (ligado a Tarefas + Contas v4), PDCA, OODA, Kaizen, 5S, Scrum, RACI, Tartaruga, Fluxograma",
+        "Análise de problemas (Fase 3 Ativa)" to "Pareto 80/20 (gráfico), Ishikawa (6M + 5 Porquês), SWOT, PESTEL, Business Model Canvas",
+        "Conhecimento & Comunicação (Fases 2 + 3 Ativas)" to "Anotações, Zettelkasten, Flashcards (SM-2), PAS, Storytelling, Slides, Infográfico, Mapa Mental, Outline, Nuvem de Palavras",
+        "Casa e finanças (Ativo + Fase 4)" to "Ativo: Contas Pessoais v4.0 + Orçamento 50% | Fase 4: Minimalismo, Ficha Técnica, Listas/Checklist, Backup JSON"
     )
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Conhecimento & Hub", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Ecossistema Completo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val labels = listOf("Zettelkasten & Cards", "Agenda/Lembretes", "Contagem Regressiva", "Mapa Ecossistema")
+            val labels = listOf(
+                "Zettelkasten & Cards",
+                "Projetos & Processos",
+                "Análise (Pareto/SWOT)",
+                "Comunicação",
+                "Agenda/Lembretes",
+                "Contagem Regressiva",
+                "Mapa Ecossistema"
+            )
             items(labels.indices.toList()) { idx ->
                 FilterChip(selected = subMode == idx, onClick = { subMode = idx }, label = { Text(labels[idx]) })
             }
@@ -661,7 +669,10 @@ fun EcosystemHubScreen(vm: MainViewModel) {
 
         when (subMode) {
             0 -> KnowledgeScreen(vm)
-            1 -> {
+            1 -> ProjectsHubScreen(vm)
+            2 -> AnalysisHubScreen(vm)
+            3 -> CommunicationHubScreen(vm)
+            4 -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     item(key = "agenda_form") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -684,7 +695,7 @@ fun EcosystemHubScreen(vm: MainViewModel) {
                     }
                 }
             }
-            2 -> CountdownSection(vm)
+            5 -> CountdownSection(vm)
             else -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     items(roadmapGroups, key = { "group_${it.first}" }) { (group, desc) ->
