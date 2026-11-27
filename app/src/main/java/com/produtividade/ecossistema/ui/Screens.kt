@@ -31,12 +31,16 @@ fun TodayScreen(vm: MainViewModel) {
     val events by vm.events.collectAsState()
     val stats by vm.userStats.collectAsState()
     val finance by vm.monthlyFinanceSummary.collectAsState()
+    val flashcards by vm.flashcards.collectAsState()
+    val countdowns by vm.countdowns.collectAsState()
 
     val today = LocalDate.now().toEpochDay()
     val openTasks = tasks.filter { it.status != "DONE" }
     val overdueTasks = openTasks.filter { (it.dueDateEpochDay ?: today) < today }
     val ivyLeeTasks = openTasks.filter { it.isIvyLee }.take(6)
     val todayReminders = events.filter { !it.isDone && it.epochDay <= today }
+    val dueFlashcardsCount = flashcards.count { it.nextReviewEpochDay <= today }
+    val nextCountdown = countdowns.firstOrNull { it.targetEpochDay >= today }
 
     val level = (stats.xpTotal / 100) + 1
     val xpInLevel = stats.xpTotal % 100
@@ -45,7 +49,7 @@ fun TodayScreen(vm: MainViewModel) {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "today_header") {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -61,16 +65,21 @@ fun TodayScreen(vm: MainViewModel) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         MetricPill("Abertas", "${openTasks.size}")
                         MetricPill("Atrasadas", "${overdueTasks.size}")
-                        MetricPill("Lembretes", "${todayReminders.size}")
+                        MetricPill("Cards hoje", "$dueFlashcardsCount")
                         MetricPill("Saldo mês", formatBrl(finance.saldoMes))
+                    }
+                    if (nextCountdown != null) {
+                        Spacer(Modifier.height(6.dp))
+                        val daysLeft = nextCountdown.targetEpochDay - today
+                        Text("Próximo marco: ${nextCountdown.title} (em $daysLeft dias)", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
 
-        item { Text("Ivy Lee — Top 6 do Dia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item(key = "today_ivy_header") { Text("Ivy Lee — Top 6 do Dia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         if (ivyLeeTasks.isEmpty()) {
-            item { Text("Nenhuma tarefa marcada para o Ivy Lee hoje.", style = MaterialTheme.typography.bodySmall) }
+            item(key = "today_ivy_empty") { Text("Nenhuma tarefa marcada para o Ivy Lee hoje.", style = MaterialTheme.typography.bodySmall) }
         } else {
             items(ivyLeeTasks, key = { "task_${it.id}" }) { task ->
                 ElevatedCard(Modifier.fillMaxWidth()) {
@@ -85,7 +94,7 @@ fun TodayScreen(vm: MainViewModel) {
             }
         }
 
-        item { Text("Hábitos Diários", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item(key = "today_habits_header") { Text("Hábitos Diários", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         items(habits, key = { "habit_${it.id}" }) { habit ->
             val doneToday = habit.lastCompletedEpochDay == today
             OutlinedCard(Modifier.fillMaxWidth()) {
@@ -99,7 +108,7 @@ fun TodayScreen(vm: MainViewModel) {
             }
         }
 
-        item { Text("Agenda e Lembretes de Hoje", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item(key = "today_events_header") { Text("Agenda e Lembretes de Hoje (${todayReminders.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         items(todayReminders, key = { "event_${it.id}" }) { ev ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +138,7 @@ fun ActionScreen(vm: MainViewModel) {
     val categories by vm.categories.collectAsState()
     val pomodoro by vm.pomodoro.collectAsState()
 
-    var mode by remember { mutableStateOf(0) } // 0=Lista/GTD, 1=Kanban, 2=Pomodoro
+    var mode by remember { mutableStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -142,16 +151,13 @@ fun ActionScreen(vm: MainViewModel) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Lista/GTD", "Kanban", "Pomodoro").forEachIndexed { idx, label ->
-                SegmentedButton(
-                    selected = mode == idx,
-                    onClick = { mode = idx },
-                    shape = SegmentedButtonDefaults.itemShape(idx, 3)
-                ) { Text(label) }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val modes = listOf("Lista/GTD", "Kanban", "Pomodoro", "ALPEN 60/40", "Gantt")
+            items(modes.indices.toList()) { idx ->
+                FilterChip(selected = mode == idx, onClick = { mode = idx }, label = { Text(modes[idx]) })
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         when (mode) {
             0 -> {
@@ -254,6 +260,8 @@ fun ActionScreen(vm: MainViewModel) {
                     }
                 }
             }
+            3 -> AlpenSection(vm)
+            else -> GanttSection(vm)
         }
     }
 
@@ -322,72 +330,82 @@ fun GoalsScreen(vm: MainViewModel) {
     val goals by vm.goalsWithProgress.collectAsState()
     val habits by vm.habits.collectAsState()
     val stats by vm.userStats.collectAsState()
+
+    var subTab by remember { mutableStateOf(0) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var newHabitText by remember { mutableStateOf("") }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("Objetivos & Metas SMART", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Nível ${(stats.xpTotal / 100) + 1} • ${stats.xpTotal} XP acumulado", style = MaterialTheme.typography.bodySmall)
-                }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("Estratégia & Propósito", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Nível ${(stats.xpTotal / 100) + 1} • ${stats.xpTotal} XP acumulado", style = MaterialTheme.typography.bodySmall)
+            }
+            if (subTab == 0) {
                 FilledTonalButton(onClick = { showGoalDialog = true }) { Text("+ Meta") }
             }
         }
+        Spacer(Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val labels = listOf("Metas & Hábitos", "OKR & KPI", "Roda da Vida", "Ikigai / Maslow / CHA")
+            items(labels.indices.toList()) { idx ->
+                FilterChip(selected = subTab == idx, onClick = { subTab = idx }, label = { Text(labels[idx]) })
+            }
+        }
+        Spacer(Modifier.height(10.dp))
 
-        items(goals, key = { "goal_${it.goal.id}" }) { item ->
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = item.goal.completed, onCheckedChange = { vm.toggleGoalCompleted(item.goal) })
-                        Column(Modifier.weight(1f)) {
-                            Text(item.goal.title, fontWeight = FontWeight.Bold)
-                            Text("Objetivo: ${item.goal.objectiveTitle} • ${item.goal.categoryName}", style = MaterialTheme.typography.bodySmall)
+        when (subTab) {
+            0 -> {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                    items(goals, key = { "goal_${it.goal.id}" }) { item ->
+                        ElevatedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = item.goal.completed, onCheckedChange = { vm.toggleGoalCompleted(item.goal) })
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.goal.title, fontWeight = FontWeight.Bold)
+                                        Text("Objetivo: ${item.goal.objectiveTitle} • ${item.goal.categoryName}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    IconButton(onClick = { vm.deleteGoal(item.goal) }) { Icon(Icons.Default.Delete, contentDescription = null) }
+                                }
+                                Text("SMART: ${item.goal.smartSummary}", style = MaterialTheme.typography.bodySmall)
+                                Spacer(Modifier.height(6.dp))
+                                LinearProgressIndicator(progress = { item.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+                                Text("${item.progressPercent}% concluído (${item.doneTasksCount}/${item.linkedTasksCount} tarefas)", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
-                        IconButton(onClick = { vm.deleteGoal(item.goal) }) { Icon(Icons.Default.Delete, contentDescription = null) }
                     }
-                    Text("SMART: ${item.goal.smartSummary}", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(6.dp))
-                    LinearProgressIndicator(progress = { item.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        "${item.progressPercent}% concluído (${item.doneTasksCount}/${item.linkedTasksCount} tarefas ligadas)",
-                        style = MaterialTheme.typography.labelSmall
-                    )
+
+                    item(key = "goals_habits_header") {
+                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                        Text("Hábitos e Rotina", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = newHabitText,
+                                onValueChange = { newHabitText = it },
+                                label = { Text("Novo hábito") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true
+                            )
+                            Button(onClick = { vm.addHabit(newHabitText); newHabitText = "" }) { Text("Add") }
+                        }
+                    }
+
+                    items(habits, key = { "habit_${it.id}" }) { habit ->
+                        val doneToday = habit.lastCompletedEpochDay == LocalDate.now().toEpochDay()
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = doneToday, onCheckedChange = { vm.toggleHabitToday(habit) })
+                                Text(habit.name, Modifier.weight(1f))
+                                Text("${habit.streak}d", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
-        }
-
-        item {
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text("Hábitos e Rotina", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = newHabitText,
-                    onValueChange = { newHabitText = it },
-                    label = { Text("Novo hábito") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-                Button(onClick = {
-                    vm.addHabit(newHabitText)
-                    newHabitText = ""
-                }) { Text("Add") }
-            }
-        }
-
-        items(habits, key = { "habit_${it.id}" }) { habit ->
-            val doneToday = habit.lastCompletedEpochDay == LocalDate.now().toEpochDay()
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = doneToday, onCheckedChange = { vm.toggleHabitToday(habit) })
-                    Text(habit.name, Modifier.weight(1f))
-                    Text("${habit.streak}d", fontWeight = FontWeight.Bold)
-                }
-            }
+            1 -> OkrKpiSection(vm)
+            2 -> LifeWheelRadarSection(vm)
+            else -> SelfKnowledgeSection(vm)
         }
     }
 
@@ -433,7 +451,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "fin_header") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text("Contas Pessoais v4.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -455,7 +473,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
             }
         }
 
-        item {
+        item(key = "fin_accounts") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(accounts, key = { it.account.code }) { acc ->
                     ElevatedCard(Modifier.width(145.dp)) {
@@ -472,7 +490,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
             }
         }
 
-        item {
+        item(key = "fin_summary") {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Relatório Mensal & Orçamento (${summary.budgetTargetPercent.toInt()}%)", fontWeight = FontWeight.Bold)
@@ -520,7 +538,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
             }
         }
 
-        item { Text("Lançamentos do mês (${monthTxs.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item(key = "fin_tx_header") { Text("Lançamentos do mês (${monthTxs.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         items(monthTxs, key = { "tx_${it.id}" }) { tx ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -616,60 +634,68 @@ fun FinanceV4Screen(vm: MainViewModel) {
 @Composable
 fun EcosystemHubScreen(vm: MainViewModel) {
     val events by vm.events.collectAsState()
+    var subMode by remember { mutableStateOf(0) }
     var newEventTitle by remember { mutableStateOf("") }
     var newEventTime by remember { mutableStateOf("14:00") }
     var newEventKind by remember { mutableStateOf("AGENDA") }
 
     val roadmapGroups = listOf(
-        "Metas e propósito (Fase 1 + 2)" to "Ativos: Objetivos, Metas SMART, Missões/XP | Próx.: OKR, Roda da Vida, Ikigai, Maslow, CHA, KPIs",
-        "Tarefas e listas (Fase 1)" to "Ativos: GTD, Regra 2 min, Tarefas, Kanban (WIP), Categorias | Próx.: Listas livres, Checklist, Outline",
-        "Tempo e rotina (Fase 1 + 2)" to "Ativos: Hoje, Agenda, Lembretes, Pomodoro, Ivy Lee, Hábitos | Próx.: ALPEN, Gantt, Cronograma, Bullet Journal",
+        "Metas e propósito (Fases 1 + 2 ativas)" to "Objetivos, Metas SMART, Missões/XP, OKR, KPI, Roda da Vida (Radar), Ikigai, Maslow, CHA, Regras",
+        "Tarefas e listas (Fase 1 ativa)" to "GTD, Regra 2 min, Tarefas, Kanban (WIP), Categorias | Próx.: Listas livres, Checklist, Outline",
+        "Tempo e rotina (Fases 1 + 2 ativas)" to "Hoje, Agenda, Lembretes, Pomodoro, Ivy Lee, Hábitos, ALPEN 60/40, Gantt, Contagem Regressiva",
+        "Conhecimento (Fase 2 ativa)" to "Anotações, Zettelkasten (IDs ligados), Flashcards (Repetição Espaçada SM-2)",
         "Projetos e análise (Fase 3)" to "Próx.: 5W2H, PDCA, OODA, Kaizen, 5S, Scrum, RACI, Pareto 80/20, Ishikawa, SWOT, PESTEL, Canvas",
-        "Conhecimento e comunicação (Fase 3)" to "Próx.: Anotações, Zettelkasten, Flashcards (SRS), Mapa Mental, PAS, Storytelling",
-        "Casa e finanças (Fase 1 + 4)" to "Ativo: Contas Pessoais v4.0 + Orçamento 50% | Próx.: Minimalismo, Ficha Técnica, Backup/Export"
+        "Comunicação e finanças (Fases 1 + 4)" to "Ativo: Contas Pessoais v4.0 + Orçamento 50% | Próx.: PAS, Storytelling, Minimalismo, Ficha Técnica, Backup"
     )
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Text("Agenda, Lembretes & Ecossistema", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = newEventKind == "AGENDA", onClick = { newEventKind = "AGENDA" }, label = { Text("Agenda") })
-                FilterChip(selected = newEventKind == "LEMBRETE", onClick = { newEventKind = "LEMBRETE" }, label = { Text("Lembrete") })
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = newEventTitle, onValueChange = { newEventTitle = it }, label = { Text("Compromisso / Lembrete") }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(value = newEventTime, onValueChange = { newEventTime = it }, label = { Text("Hora") }, modifier = Modifier.width(90.dp), singleLine = true)
-                Button(onClick = {
-                    vm.addEvent(newEventTitle, newEventKind, newEventTime)
-                    newEventTitle = ""
-                }) { Text("+") }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("Conhecimento & Hub", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val labels = listOf("Zettelkasten & Cards", "Agenda/Lembretes", "Contagem Regressiva", "Mapa Ecossistema")
+            items(labels.indices.toList()) { idx ->
+                FilterChip(selected = subMode == idx, onClick = { subMode = idx }, label = { Text(labels[idx]) })
             }
         }
+        Spacer(Modifier.height(10.dp))
 
-        items(events, key = { "ev_${it.id}" }) { ev ->
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = ev.isDone, onCheckedChange = { vm.toggleEventDone(ev) })
-                    Text("${ev.title} (${ev.kind} • ${ev.timeText})")
+        when (subMode) {
+            0 -> KnowledgeScreen(vm)
+            1 -> {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                    item(key = "agenda_form") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = newEventKind == "AGENDA", onClick = { newEventKind = "AGENDA" }, label = { Text("Agenda") })
+                            FilterChip(selected = newEventKind == "LEMBRETE", onClick = { newEventKind = "LEMBRETE" }, label = { Text("Lembrete") })
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(value = newEventTitle, onValueChange = { newEventTitle = it }, label = { Text("Compromisso / Lembrete") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = newEventTime, onValueChange = { newEventTime = it }, label = { Text("Hora") }, modifier = Modifier.width(90.dp), singleLine = true)
+                            Button(onClick = { vm.addEvent(newEventTitle, newEventKind, newEventTime); newEventTitle = "" }) { Text("+") }
+                        }
+                    }
+                    items(events, key = { "ev_${it.id}" }) { ev ->
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = ev.isDone, onCheckedChange = { vm.toggleEventDone(ev) })
+                                Text("${ev.title} (${ev.kind} • ${ev.timeText})")
+                            }
+                        }
+                    }
                 }
             }
-        }
-
-        item {
-            HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            Text("Mapa do Ecossistema (57 ferramentas)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-
-        items(roadmapGroups, key = { "group_${it.first}" }) { (group, desc) ->
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(group, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(desc, style = MaterialTheme.typography.bodySmall)
+            2 -> CountdownSection(vm)
+            else -> {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                    items(roadmapGroups, key = { "group_${it.first}" }) { (group, desc) ->
+                        ElevatedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(group, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Text(desc, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                 }
             }
         }
