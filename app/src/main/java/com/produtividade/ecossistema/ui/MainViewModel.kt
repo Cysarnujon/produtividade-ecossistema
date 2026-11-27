@@ -19,7 +19,7 @@ data class GoalWithProgress(
     val doneTasksCount: Int
 )
 
-data class AccountBalanceUi(                                      
+data class AccountBalanceUi(
     val account: FinanceAccountEntity,
     val currentBalance: Double
 )
@@ -60,19 +60,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pomodoro: StateFlow<PomodoroState> = _pomodoro.asStateFlow()
     private var timerJob: Job? = null
 
-    // Fase 1 Flows
+    // Fase 1
     val categories = dao.observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val tasks = dao.observeTasks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val habits = dao.observeHabits().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val events = dao.observeEvents().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val accounts = dao.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val transactions = dao.observeTransactions().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val userStats: StateFlow<UserStatsEntity> = dao.observeUserStats()
         .map { it ?: UserStatsEntity() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserStatsEntity())
 
-    // Fase 2 Flows
+    // Fase 2
     val keyResults = dao.observeKeyResults().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lifeWheel = dao.observeLifeWheel().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val selfProfile: StateFlow<SelfProfileEntity> = dao.observeSelfProfile()
@@ -86,7 +85,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val ganttItems = dao.observeGanttItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val alpenBlocks = dao.observeAlpenBlocks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Fase 3 Flows
+    // Fase 3
     val fiveW2HItems = dao.observeFiveW2H().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val improvementCycles = dao.observeCycles().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val fiveS: StateFlow<FiveSEntity> = dao.observeFiveS()
@@ -99,6 +98,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val ishikawaItems = dao.observeIshikawa().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val strategyBoards = dao.observeBoards().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val commItems = dao.observeCommItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Fase 4
+    val visionCards = dao.observeVisionCards().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val customListItems = dao.observeCustomLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val studyTopics = dao.observeStudyTopics().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val bulletEntries = dao.observeBullets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val roadmapItems = dao.observeRoadmap().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val minimalismItems = dao.observeMinimalism().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val techSheets = dao.observeTechSheets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val goalsWithProgress: StateFlow<List<GoalWithProgress>> = combine(
         dao.observeGoals(),
@@ -247,17 +255,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             if (dao.countPareto() == 0) {
                 dao.upsertFiveS(FiveSEntity(id = 1, seiri = 8, seiton = 7, seiso = 7, seiketsu = 6, shitsuke = 6))
-                dao.insertFiveW2H(
-                    FiveW2HEntity(
-                        what = "Montar estação ergonômica de trabalho",
-                        why = "Evitar fadiga e aumentar foco",
-                        whereText = "Escritório em casa",
-                        whenText = "Este mês",
-                        who = "Eu",
-                        how = "Suporte + iluminação adequada",
-                        costAmount = 180.0
-                    )
-                )
+                dao.insertFiveW2H(FiveW2HEntity(what = "Montar estação ergonômica de trabalho", why = "Evitar fadiga e aumentar foco", whereText = "Escritório em casa", whenText = "Este mês", who = "Eu", how = "Suporte + iluminação adequada", costAmount = 180.0))
                 dao.insertCycle(ImprovementCycleEntity(framework = "PDCA", title = "Reduzir distrações no trabalho", step1 = "Mapear interrupções", step2 = "Silenciar notificações por 2h", step3 = "Medir pomodoros feitos", step4 = "Padronizar bloco matinal"))
                 dao.insertCycle(ImprovementCycleEntity(framework = "KAIZEN", title = "Tempo de fechamento financeiro", step1 = "Lançar na hora da compra", step2 = "", step3 = "", step4 = "", beforeVal = 60.0, afterVal = 15.0))
                 dao.insertScrum(ScrumItemEntity(sprintName = "Sprint 1", title = "Revisar categorias do Contas v4", points = 3, status = "DONE"))
@@ -280,6 +278,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dao.insertCommItem(CommItemEntity(kind = "OUTLINE", title = "1. Diagnóstico Inicial", parentOrGroup = "1", detail = "Roda da Vida e Pareto", minutes = 0))
                 dao.insertCommItem(CommItemEntity(kind = "OUTLINE", title = "1.1 Principais Gargalos", parentOrGroup = "1.1", detail = "Ishikawa 6M", minutes = 0))
             }
+
+            if (dao.countMinimalism() == 0) {
+                dao.insertVisionCard(VisionCardEntity(area = "Finanças", visionText = "Reserva de emergência completa e 50% do orçamento livre", horizon = "12 meses"))
+                dao.insertCustomListItem(CustomListItemEntity(listName = "Checklist Viagem", itemText = "Documentos e carregador", isChecklist = true, isDone = true))
+                dao.insertCustomListItem(CustomListItemEntity(listName = "Checklist Viagem", itemText = "Reservar hospedagem", isChecklist = true, isDone = false))
+                dao.insertStudyTopic(StudyTopicEntity(categoryName = "Financeiro", topic = "Orçamento Base Zero", subtopic = "Regra 50/30/20"))
+                dao.insertBullet(BulletEntryEntity(symbol = "•", text = "Revisar contas no fim do dia", epochDay = today))
+                dao.insertBullet(BulletEntryEntity(symbol = "-", text = "Ideia: automatizar reserva mensal", epochDay = today))
+                dao.insertRoadmap(RoadmapItemEntity(projectTitle = "Consolidar Ecossistema Pessoal", quarter = "T1", monthLabel = "Jan–Mar", status = "Em andamento"))
+                dao.insertMinimalism(MinimalismItemEntity(itemName = "Monitor antigo parado", categoryName = "Tecnologia", decision = "Vender", estimatedValue = 350.0))
+                dao.insertMinimalism(MinimalismItemEntity(itemName = "Roupas sem uso há 1 ano", categoryName = "Casa", decision = "Doar", estimatedValue = 0.0))
+                dao.insertTechSheet(TechSheetEntity(productName = "Produto / Receita Exemplo", portions = 10, totalCost = 45.0, markupPercent = 120.0, ingredientsSummary = "Insumos principais + embalagem"))
+            }
         }
     }
 
@@ -290,17 +301,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ======================== FASE 1 ACTIONS ========================
 
+    fun addCategory(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) { dao.insertCategory(CategoryEntity(name = name.trim(), groupType = "GERAL")) }
+    }
+
+    fun deleteCategory(cat: CategoryEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteCategory(cat) }
+    }
+
     fun addGoal(title: String, objectiveTitle: String, categoryName: String, smartSummary: String) {
         if (title.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertGoal(
-                GoalEntity(
-                    title = title.trim(),
-                    objectiveTitle = objectiveTitle.ifBlank { "Propósito Pessoal" }.trim(),
-                    categoryName = categoryName,
-                    smartSummary = smartSummary.ifBlank { "SMART em andamento" }.trim()
-                )
-            )
+            dao.insertGoal(GoalEntity(title = title.trim(), objectiveTitle = objectiveTitle.ifBlank { "Propósito Pessoal" }.trim(), categoryName = categoryName, smartSummary = smartSummary.ifBlank { "SMART em andamento" }.trim()))
         }
     }
 
@@ -319,17 +332,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addTask(title: String, categoryName: String, priority: Int, twoMinute: Boolean, ivyLee: Boolean, goalId: Long?) {
         if (title.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertTask(
-                TaskEntity(
-                    title = title.trim(),
-                    categoryName = categoryName,
-                    priority = priority,
-                    isTwoMinuteRule = twoMinute,
-                    isIvyLee = ivyLee,
-                    dueDateEpochDay = todayEpochDay,
-                    goalId = goalId
-                )
-            )
+            dao.insertTask(TaskEntity(title = title.trim(), categoryName = categoryName, priority = priority, isTwoMinuteRule = twoMinute, isIvyLee = ivyLee, dueDateEpochDay = todayEpochDay, goalId = goalId))
         }
     }
 
@@ -337,9 +340,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val wasDone = task.status == "DONE"
             dao.updateTask(task.copy(status = newStatus))
-            if (!wasDone && newStatus == "DONE") {
-                addXp(if (task.isTwoMinuteRule) 10 else 20)
-            }
+            if (!wasDone && newStatus == "DONE") addXp(if (task.isTwoMinuteRule) 10 else 20)
         }
     }
 
@@ -401,6 +402,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateBudgetTarget(percent: Double) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val cur = dao.getUserStatsOnce() ?: UserStatsEntity()
+            dao.upsertUserStats(cur.copy(budgetTargetPercent = percent.coerceIn(5.0, 100.0)))
+        }
+    }
+
+    fun addFinanceAccount(code: String, name: String, kind: String, initialBalance: Double, cardLimit: Double, billingDay: Int) {
+        if (code.isBlank() || name.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertAccount(
+                FinanceAccountEntity(
+                    code = code.trim().uppercase(),
+                    name = name.trim(),
+                    kind = kind,
+                    initialBalance = initialBalance,
+                    cardLimit = cardLimit,
+                    billingDay = billingDay
+                )
+            )
+        }
+    }
+
     fun addTransaction(type: String, accountCode: String, situation: String, categoryGroup: String, itemName: String, description: String, amount: Double) {
         if (amount <= 0.0) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -428,12 +452,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTaskForPomodoro(task: TaskEntity?) {
         timerJob?.cancel()
-        _pomodoro.value = PomodoroState(
-            activeTaskId = task?.id,
-            activeTaskTitle = task?.title ?: "Foco Livre",
-            remainingSeconds = 25 * 60,
-            isRunning = false
-        )
+        _pomodoro.value = PomodoroState(activeTaskId = task?.id, activeTaskTitle = task?.title ?: "Foco Livre", remainingSeconds = 25 * 60, isRunning = false)
     }
 
     fun togglePomodoro() {
@@ -448,9 +467,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     delay(1000L)
                     _pomodoro.update { it.copy(remainingSeconds = (it.remainingSeconds - 1).coerceAtLeast(0)) }
                 }
-                if (_pomodoro.value.remainingSeconds == 0) {
-                    completePomodoroSession()
-                }
+                if (_pomodoro.value.remainingSeconds == 0) completePomodoroSession()
             }
         }
     }
@@ -466,10 +483,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             addXp(15)
             if (taskId != null) {
-                val found = tasks.value.firstOrNull { it.id == taskId }
-                if (found != null) {
-                    dao.updateTask(found.copy(spentPomodoros = found.spentPomodoros + 1))
-                }
+                tasks.value.firstOrNull { it.id == taskId }?.let { dao.updateTask(it.copy(spentPomodoros = it.spentPomodoros + 1)) }
             }
         }
     }
@@ -479,16 +493,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addKeyResult(objective: String, title: String, target: Double, unit: String, isKpi: Boolean) {
         if (title.isBlank() || target <= 0.0) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertKeyResult(
-                KeyResultEntity(
-                    objectiveTitle = objective.ifBlank { "Objetivo Geral" }.trim(),
-                    title = title.trim(),
-                    currentValue = 0.0,
-                    targetValue = target,
-                    unit = unit.ifBlank { "%" }.trim(),
-                    isKpi = isKpi
-                )
-            )
+            dao.insertKeyResult(KeyResultEntity(objectiveTitle = objective.ifBlank { "Objetivo Geral" }.trim(), title = title.trim(), currentValue = 0.0, targetValue = target, unit = unit.ifBlank { "%" }.trim(), isKpi = isKpi))
         }
     }
 
@@ -497,9 +502,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val wasDone = item.currentValue >= item.targetValue
             val clamped = newValue.coerceAtLeast(0.0)
             dao.updateKeyResult(item.copy(currentValue = clamped))
-            if (!wasDone && clamped >= item.targetValue) {
-                addXp(15)
-            }
+            if (!wasDone && clamped >= item.targetValue) addXp(15)
         }
     }
 
@@ -508,22 +511,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateLifeWheelScore(item: LifeWheelEntity, score: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsertLifeWheel(item.copy(score = score.coerceIn(0, 10)))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.upsertLifeWheel(item.copy(score = score.coerceIn(0, 10))) }
     }
 
     fun saveSelfProfile(profile: SelfProfileEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsertSelfProfile(profile.copy(id = 1))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.upsertSelfProfile(profile.copy(id = 1)) }
     }
 
     fun addChaSkill(name: String) {
         if (name.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertChaSkill(ChaSkillEntity(skillName = name.trim()))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertChaSkill(ChaSkillEntity(skillName = name.trim())) }
     }
 
     fun updateChaSkill(skill: ChaSkillEntity) {
@@ -536,15 +533,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addPersonalRule(rule: String, trigger: String) {
         if (rule.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertPersonalRule(PersonalRuleEntity(ruleText = rule.trim(), triggerText = trigger.ifBlank { "Diário" }.trim()))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertPersonalRule(PersonalRuleEntity(ruleText = rule.trim(), triggerText = trigger.ifBlank { "Diário" }.trim())) }
     }
 
     fun registerRuleBreak(rule: PersonalRuleEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.updatePersonalRule(rule.copy(breaksCount = rule.breaksCount + 1))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.updatePersonalRule(rule.copy(breaksCount = rule.breaksCount + 1)) }
     }
 
     fun resetRuleBreaks(rule: PersonalRuleEntity) {
@@ -563,18 +556,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val nextNum = dao.countNotes() + 1
             val code = if (isZettel) String.format("Z-%03d", nextNum) else String.format("N-%03d", nextNum)
-            dao.insertNote(
-                NoteEntity(
-                    zettelCode = code,
-                    title = title.trim(),
-                    content = content.trim(),
-                    categoryName = category.ifBlank { "Estudo" },
-                    tags = tags.trim(),
-                    linkedCodes = linkedCodes.trim(),
-                    isZettel = isZettel,
-                    createdEpochDay = todayEpochDay
-                )
-            )
+            dao.insertNote(NoteEntity(zettelCode = code, title = title.trim(), content = content.trim(), categoryName = category.ifBlank { "Estudo" }, tags = tags.trim(), linkedCodes = linkedCodes.trim(), isZettel = isZettel, createdEpochDay = todayEpochDay))
             addXp(5)
         }
     }
@@ -586,14 +568,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addFlashcard(front: String, back: String, category: String) {
         if (front.isBlank() || back.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertFlashcard(
-                FlashcardEntity(
-                    front = front.trim(),
-                    back = back.trim(),
-                    categoryName = category.ifBlank { "Estudo" },
-                    nextReviewEpochDay = todayEpochDay
-                )
-            )
+            dao.insertFlashcard(FlashcardEntity(front = front.trim(), back = back.trim(), categoryName = category.ifBlank { "Estudo" }, nextReviewEpochDay = todayEpochDay))
         }
     }
 
@@ -604,30 +579,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 1 -> Triple(0, 1, (card.easeFactor - 0.2).coerceAtLeast(1.3))
                 2 -> Triple(card.repetitions + 1, (card.intervalDays * 1.2).roundToInt().coerceAtLeast(1), (card.easeFactor - 0.1).coerceAtLeast(1.3))
                 3 -> {
-                    val nextInt = when (card.repetitions) {
-                        0 -> 1
-                        1 -> 6
-                        else -> (card.intervalDays * card.easeFactor).roundToInt()
-                    }
+                    val nextInt = when (card.repetitions) { 0 -> 1; 1 -> 6; else -> (card.intervalDays * card.easeFactor).roundToInt() }
                     Triple(card.repetitions + 1, nextInt, card.easeFactor)
                 }
                 else -> {
-                    val nextInt = when (card.repetitions) {
-                        0 -> 4
-                        1 -> 8
-                        else -> (card.intervalDays * (card.easeFactor + 0.3)).roundToInt()
-                    }
+                    val nextInt = when (card.repetitions) { 0 -> 4; 1 -> 8; else -> (card.intervalDays * (card.easeFactor + 0.3)).roundToInt() }
                     Triple(card.repetitions + 1, nextInt, card.easeFactor + 0.1)
                 }
             }
-            dao.updateFlashcard(
-                card.copy(
-                    repetitions = newReps,
-                    intervalDays = newInterval,
-                    easeFactor = newEase,
-                    nextReviewEpochDay = today + newInterval
-                )
-            )
+            dao.updateFlashcard(card.copy(repetitions = newReps, intervalDays = newInterval, easeFactor = newEase, nextReviewEpochDay = today + newInterval))
             addXp(5)
         }
     }
@@ -639,9 +599,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addCountdown(title: String, dateString: String) {
         if (title.isBlank()) return
         val parsed = runCatching { LocalDate.parse(dateString.trim()).toEpochDay() }.getOrNull() ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertCountdown(CountdownEntity(title = title.trim(), targetEpochDay = parsed))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertCountdown(CountdownEntity(title = title.trim(), targetEpochDay = parsed)) }
     }
 
     fun deleteCountdown(item: CountdownEntity) {
@@ -650,22 +608,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addGanttItem(projectName: String, startDay: Int, durationDays: Int) {
         if (projectName.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertGanttItem(
-                GanttItemEntity(
-                    projectName = projectName.trim(),
-                    startDay = startDay.coerceIn(1, 30),
-                    durationDays = durationDays.coerceIn(1, 30),
-                    progressPercent = 0
-                )
-            )
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertGanttItem(GanttItemEntity(projectName = projectName.trim(), startDay = startDay.coerceIn(1, 30), durationDays = durationDays.coerceIn(1, 30), progressPercent = 0)) }
     }
 
     fun updateGanttProgress(item: GanttItemEntity, progress: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.updateGanttItem(item.copy(progressPercent = progress.coerceIn(0, 100)))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.updateGanttItem(item.copy(progressPercent = progress.coerceIn(0, 100))) }
     }
 
     fun deleteGanttItem(item: GanttItemEntity) {
@@ -674,9 +621,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addAlpenBlock(title: String, minutes: Int) {
         if (title.isBlank() || minutes <= 0) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertAlpenBlock(AlpenBlockEntity(title = title.trim(), plannedMinutes = minutes))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertAlpenBlock(AlpenBlockEntity(title = title.trim(), plannedMinutes = minutes)) }
     }
 
     fun toggleAlpenDone(block: AlpenBlockEntity) {
@@ -695,17 +640,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addFiveW2H(what: String, why: String, whereText: String, whenText: String, who: String, how: String, costAmount: Double) {
         if (what.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertFiveW2H(
-                FiveW2HEntity(
-                    what = what.trim(),
-                    why = why.trim(),
-                    whereText = whereText.trim(),
-                    whenText = whenText.trim(),
-                    who = who.ifBlank { "Eu" }.trim(),
-                    how = how.trim(),
-                    costAmount = costAmount.coerceAtLeast(0.0)
-                )
-            )
+            dao.insertFiveW2H(FiveW2HEntity(what = what.trim(), why = why.trim(), whereText = whereText.trim(), whenText = whenText.trim(), who = who.ifBlank { "Eu" }.trim(), how = how.trim(), costAmount = costAmount.coerceAtLeast(0.0)))
         }
     }
 
@@ -718,30 +653,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sendFiveW2HToEcosystem(item: FiveW2HEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertTask(
-                TaskEntity(
-                    title = "5W2H: ${item.what}",
-                    categoryName = "Trabalho",
-                    priority = 1,
-                    dueDateEpochDay = todayEpochDay
-                )
-            )
+            dao.insertTask(TaskEntity(title = "5W2H: ${item.what}", categoryName = "Trabalho", priority = 1, dueDateEpochDay = todayEpochDay))
             if (item.costAmount > 0.0) {
                 val now = LocalDate.now()
-                dao.insertTransaction(
-                    FinanceTransactionEntity(
-                        epochDay = now.toEpochDay(),
-                        year = _selectedYear.value,
-                        month = _selectedMonth.value,
-                        type = "DESPESA",
-                        accountCode = "CB1",
-                        situation = "A_PAGAR",
-                        categoryGroup = "708 trabalho",
-                        itemName = "5W2H",
-                        description = item.what,
-                        amount = item.costAmount
-                    )
-                )
+                dao.insertTransaction(FinanceTransactionEntity(epochDay = now.toEpochDay(), year = _selectedYear.value, month = _selectedMonth.value, type = "DESPESA", accountCode = "CB1", situation = "A_PAGAR", categoryGroup = "708 trabalho", itemName = "5W2H", description = item.what, amount = item.costAmount))
             }
             addXp(10)
         }
@@ -754,18 +669,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addCycle(framework: String, title: String, s1: String, s2: String, s3: String, s4: String, beforeVal: Double, afterVal: Double) {
         if (title.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertCycle(
-                ImprovementCycleEntity(
-                    framework = framework,
-                    title = title.trim(),
-                    step1 = s1.trim(),
-                    step2 = s2.trim(),
-                    step3 = s3.trim(),
-                    step4 = s4.trim(),
-                    beforeVal = beforeVal,
-                    afterVal = afterVal
-                )
-            )
+            dao.insertCycle(ImprovementCycleEntity(framework = framework, title = title.trim(), step1 = s1.trim(), step2 = s2.trim(), step3 = s3.trim(), step4 = s4.trim(), beforeVal = beforeVal, afterVal = afterVal))
         }
     }
 
@@ -786,15 +690,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addScrum(sprintName: String, title: String, points: Int) {
         if (title.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertScrum(
-                ScrumItemEntity(
-                    sprintName = sprintName.ifBlank { "Sprint 1" }.trim(),
-                    title = title.trim(),
-                    points = points.coerceIn(1, 21)
-                )
-            )
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertScrum(ScrumItemEntity(sprintName = sprintName.ifBlank { "Sprint 1" }.trim(), title = title.trim(), points = points.coerceIn(1, 21))) }
     }
 
     fun moveScrumStatus(item: ScrumItemEntity, status: String) {
@@ -812,15 +708,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addRaci(activity: String, r: String, a: String, c: String, i: String) {
         if (activity.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insertRaci(
-                RaciItemEntity(
-                    activity = activity.trim(),
-                    responsible = r.trim(),
-                    accountable = a.trim(),
-                    consulted = c.trim(),
-                    informed = i.trim()
-                )
-            )
+            dao.insertRaci(RaciItemEntity(activity = activity.trim(), responsible = r.trim(), accountable = a.trim(), consulted = c.trim(), informed = i.trim()))
         }
     }
 
@@ -841,9 +729,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addPareto(cause: String, frequency: Double) {
         if (cause.isBlank() || frequency <= 0.0) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertPareto(ParetoItemEntity(cause = cause.trim(), frequency = frequency))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertPareto(ParetoItemEntity(cause = cause.trim(), frequency = frequency)) }
     }
 
     fun deletePareto(item: ParetoItemEntity) {
@@ -870,12 +756,183 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addCommItem(kind: String, title: String, parentOrGroup: String, detail: String, minutes: Int) {
         if (title.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.insertCommItem(CommItemEntity(kind = kind, title = title.trim(), parentOrGroup = parentOrGroup.trim(), detail = detail.trim(), minutes = minutes.coerceAtLeast(0)))
-        }
+        viewModelScope.launch(Dispatchers.IO) { dao.insertCommItem(CommItemEntity(kind = kind, title = title.trim(), parentOrGroup = parentOrGroup.trim(), detail = detail.trim(), minutes = minutes.coerceAtLeast(0))) }
     }
 
     fun deleteCommItem(item: CommItemEntity) {
         viewModelScope.launch(Dispatchers.IO) { dao.deleteCommItem(item) }
+    }
+
+    // ======================== FASE 4 ACTIONS ========================
+
+    fun addVisionCard(area: String, visionText: String, horizon: String) {
+        if (visionText.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertVisionCard(VisionCardEntity(area = area.ifBlank { "Geral" }.trim(), visionText = visionText.trim(), horizon = horizon.ifBlank { "12 meses" }.trim()))
+        }
+    }
+
+    fun deleteVisionCard(card: VisionCardEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteVisionCard(card) }
+    }
+
+    fun addCustomListItem(listName: String, itemText: String, isChecklist: Boolean) {
+        if (itemText.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertCustomListItem(CustomListItemEntity(listName = listName.ifBlank { "Geral" }.trim(), itemText = itemText.trim(), isChecklist = isChecklist, isDone = false))
+        }
+    }
+
+    fun toggleCustomListItem(item: CustomListItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.updateCustomListItem(item.copy(isDone = !item.isDone))
+            if (!item.isDone) addXp(5)
+        }
+    }
+
+    fun convertListItemToTask(item: CustomListItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertTask(TaskEntity(title = item.itemText, categoryName = "Trabalho", priority = 2, dueDateEpochDay = todayEpochDay))
+            addXp(5)
+        }
+    }
+
+    fun deleteCustomListItem(item: CustomListItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteCustomListItem(item) }
+    }
+
+    fun addStudyTopic(categoryName: String, topic: String, subtopic: String) {
+        if (topic.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertStudyTopic(StudyTopicEntity(categoryName = categoryName.ifBlank { "Estudo" }.trim(), topic = topic.trim(), subtopic = subtopic.trim()))
+        }
+    }
+
+    fun toggleStudyTopic(item: StudyTopicEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.updateStudyTopic(item.copy(isDone = !item.isDone)) }
+    }
+
+    fun deleteStudyTopic(item: StudyTopicEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteStudyTopic(item) }
+    }
+
+    fun addBullet(symbol: String, text: String) {
+        if (text.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertBullet(BulletEntryEntity(symbol = symbol, text = text.trim(), epochDay = todayEpochDay))
+        }
+    }
+
+    fun cycleBulletSymbol(item: BulletEntryEntity) {
+        val next = when (item.symbol) {
+            "•" -> "x"
+            "x" -> ">"
+            ">" -> "o"
+            "o" -> "-"
+            else -> "•"
+        }
+        viewModelScope.launch(Dispatchers.IO) { dao.updateBullet(item.copy(symbol = next)) }
+    }
+
+    fun deleteBullet(item: BulletEntryEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteBullet(item) }
+    }
+
+    fun addRoadmapItem(projectTitle: String, quarter: String, monthLabel: String) {
+        if (projectTitle.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertRoadmap(RoadmapItemEntity(projectTitle = projectTitle.trim(), quarter = quarter, monthLabel = monthLabel.ifBlank { quarter }.trim(), status = "Planejado"))
+        }
+    }
+
+    fun cycleRoadmapStatus(item: RoadmapItemEntity) {
+        val next = when (item.status) {
+            "Planejado" -> "Em andamento"
+            "Em andamento" -> "Concluído"
+            else -> "Planejado"
+        }
+        viewModelScope.launch(Dispatchers.IO) { dao.updateRoadmap(item.copy(status = next)) }
+    }
+
+    fun deleteRoadmapItem(item: RoadmapItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteRoadmap(item) }
+    }
+
+    fun addMinimalismItem(itemName: String, categoryName: String, decision: String, estimatedValue: Double) {
+        if (itemName.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertMinimalism(MinimalismItemEntity(itemName = itemName.trim(), categoryName = categoryName.ifBlank { "Casa" }.trim(), decision = decision, estimatedValue = estimatedValue.coerceAtLeast(0.0)))
+        }
+    }
+
+    fun sellMinimalismToFinance(item: MinimalismItemEntity) {
+        if (item.estimatedValue <= 0.0) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val now = LocalDate.now()
+            dao.insertTransaction(
+                FinanceTransactionEntity(
+                    epochDay = now.toEpochDay(),
+                    year = _selectedYear.value,
+                    month = _selectedMonth.value,
+                    type = "RECEITA",
+                    accountCode = "CX1",
+                    situation = "RECEBIDO",
+                    categoryGroup = "601 recebimentos",
+                    itemName = "vendas",
+                    description = "Minimalismo: ${item.itemName}",
+                    amount = item.estimatedValue
+                )
+            )
+            dao.updateMinimalism(item.copy(decision = "Vendido"))
+            addXp(15)
+        }
+    }
+
+    fun deleteMinimalismItem(item: MinimalismItemEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteMinimalism(item) }
+    }
+
+    fun addTechSheet(productName: String, portions: Int, totalCost: Double, markupPercent: Double, ingredientsSummary: String) {
+        if (productName.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertTechSheet(
+                TechSheetEntity(
+                    productName = productName.trim(),
+                    portions = portions.coerceAtLeast(1),
+                    totalCost = totalCost.coerceAtLeast(0.0),
+                    markupPercent = markupPercent.coerceAtLeast(0.0),
+                    ingredientsSummary = ingredientsSummary.trim()
+                )
+            )
+        }
+    }
+
+    fun deleteTechSheet(item: TechSheetEntity) {
+        viewModelScope.launch(Dispatchers.IO) { dao.deleteTechSheet(item) }
+    }
+
+    fun buildBackupReportText(): String {
+        val sb = StringBuilder()
+        val stats = userStats.value
+        val summary = monthlyFinanceSummary.value
+        sb.appendLine("=== BACKUP ECOSSISTEMA PRODUTIVIDADE (${LocalDate.now()}) ===")
+        sb.appendLine("Nivel: ${(stats.xpTotal / 100) + 1} | XP: ${stats.xpTotal}")
+        sb.appendLine()
+        sb.appendLine("--- CONTAS PESSOAIS v4.0 (${summary.month}/${summary.year}) ---")
+        accountBalances.value.forEach { sb.appendLine("${it.account.code} (${it.account.name}): R$ ${String.format("%.2f", it.currentBalance)}") }
+        sb.appendLine("Receitas: R$ ${String.format("%.2f", summary.receitas)} | Despesas: R$ ${String.format("%.2f", summary.despesas)} | Saldo Mes: R$ ${String.format("%.2f", summary.saldoMes)}")
+        sb.appendLine()
+        sb.appendLine("--- METAS (${goalsWithProgress.value.size}) ---")
+        goalsWithProgress.value.forEach { sb.appendLine("[${it.progressPercent}%] ${it.goal.title} (${it.goal.objectiveTitle})") }
+        sb.appendLine()
+        sb.appendLine("--- TAREFAS (${tasks.value.size}) ---")
+        tasks.value.forEach { sb.appendLine("[${it.status}] ${it.title} (${it.categoryName})") }
+        sb.appendLine()
+        sb.appendLine("--- ZETTELKASTEN (${notes.value.size}) ---")
+        notes.value.forEach { sb.appendLine("${it.zettelCode} - ${it.title}: ${it.content}") }
+        sb.appendLine()
+        sb.appendLine("--- LANCAMENTOS FINANCEIROS (${transactions.value.size}) ---")
+        transactions.value.forEach { sb.appendLine("${it.month}/${it.year};${it.type};${it.accountCode};${it.situation};${it.categoryGroup};${it.itemName};${it.amount}") }
+        return sb.toString()
     }
 }
