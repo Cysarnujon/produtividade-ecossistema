@@ -20,6 +20,7 @@ import com.produtividade.ecossistema.data.*
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val ptBrFormatter: NumberFormat = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
 fun formatBrl(value: Double): String = ptBrFormatter.format(value)
@@ -139,6 +140,7 @@ fun ActionScreen(vm: MainViewModel) {
     val pomodoro by vm.pomodoro.collectAsState()
 
     var mode by remember { mutableStateOf(0) }
+    var listFilter by remember { mutableStateOf("Todas") }
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -161,8 +163,23 @@ fun ActionScreen(vm: MainViewModel) {
 
         when (mode) {
             0 -> {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf("Todas", "Abertas", "P1 Alta", "2 min", "Concluídas")) { f ->
+                        FilterChip(selected = listFilter == f, onClick = { listFilter = f }, label = { Text(f) })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val filtered = tasks.filter { t ->
+                    when (listFilter) {
+                        "Abertas" -> t.status != "DONE"
+                        "P1 Alta" -> t.priority == 1 && t.status != "DONE"
+                        "2 min" -> t.isTwoMinuteRule && t.status != "DONE"
+                        "Concluídas" -> t.status == "DONE"
+                        else -> true
+                    }
+                }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(tasks, key = { "list_${it.id}" }) { task ->
+                    items(filtered, key = { "list_${it.id}" }) { task ->
                         ElevatedCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -347,7 +364,7 @@ fun GoalsScreen(vm: MainViewModel) {
         }
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val labels = listOf("Metas & Hábitos", "OKR & KPI", "Roda da Vida", "Ikigai / Maslow / CHA")
+            val labels = listOf("Metas & Hábitos", "Mapa & Visão", "OKR & KPI", "Roda da Vida", "Ikigai / Maslow / CHA")
             items(labels.indices.toList()) { idx ->
                 FilterChip(selected = subTab == idx, onClick = { subTab = idx }, label = { Text(labels[idx]) })
             }
@@ -403,8 +420,9 @@ fun GoalsScreen(vm: MainViewModel) {
                     }
                 }
             }
-            1 -> OkrKpiSection(vm)
-            2 -> LifeWheelRadarSection(vm)
+            1 -> VisionAndGoalMapSection(vm)
+            2 -> OkrKpiSection(vm)
+            3 -> LifeWheelRadarSection(vm)
             else -> SelfKnowledgeSection(vm)
         }
     }
@@ -444,6 +462,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
     val month by vm.selectedMonth.collectAsState()
 
     var showAddTx by remember { mutableStateOf(false) }
+    var showAddAccount by remember { mutableStateOf(false) }
 
     val monthTxs = txs.filter { it.year == year && it.month == month }
 
@@ -457,9 +476,12 @@ fun FinanceV4Screen(vm: MainViewModel) {
                     Text("Contas Pessoais v4.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Mês ${String.format("%02d", month)}/$year", style = MaterialTheme.typography.bodyMedium)
                 }
-                FilledTonalButton(onClick = { showAddTx = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Text("Lançar")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { showAddAccount = true }) { Text("+ Conta") }
+                    FilledTonalButton(onClick = { showAddTx = true }) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Text("Lançar")
+                    }
                 }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -522,7 +544,12 @@ fun FinanceV4Screen(vm: MainViewModel) {
                     }
                     val ratio = if (summary.receitas > 0) (summary.despesas / (summary.receitas * (summary.budgetTargetPercent / 100.0))).toFloat().coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { ratio }, modifier = Modifier.fillMaxWidth())
-                    Text("Comprometido: ${String.format("%.1f", summary.percentGasto)}% da receita", style = MaterialTheme.typography.labelSmall)
+                    Text("Comprometido: ${String.format("%.1f", summary.percentGasto)}% da receita • Meta: ${stats.budgetTargetPercent.toInt()}%", style = MaterialTheme.typography.labelSmall)
+                    Slider(
+                        value = stats.budgetTargetPercent.toFloat(),
+                        onValueChange = { vm.updateBudgetTarget((it / 5f).roundToInt() * 5.0) },
+                        valueRange = 20f..90f
+                    )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(checked = stats.includeFutureInReport, onCheckedChange = { vm.toggleIncludeFuture(it) })
@@ -629,6 +656,47 @@ fun FinanceV4Screen(vm: MainViewModel) {
             dismissButton = { TextButton(onClick = { showAddTx = false }) { Text("Cancelar") } }
         )
     }
+
+    if (showAddAccount) {
+        var code by remember { mutableStateOf("") }
+        var name by remember { mutableStateOf("") }
+        var kind by remember { mutableStateOf("BANCO") }
+        var balStr by remember { mutableStateOf("0") }
+        var limStr by remember { mutableStateOf("0") }
+        AlertDialog(
+            onDismissRequest = { showAddAccount = false },
+            title = { Text("Nova Conta / Cartão") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("CAIXA", "BANCO", "CARTAO").forEach { k ->
+                            FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k) })
+                        }
+                    }
+                    OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text("Código (ex.: CB3, CC2)") }, singleLine = true)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome (ex.: Inter, C6)") }, singleLine = true)
+                    OutlinedTextField(value = balStr, onValueChange = { balStr = it }, label = { Text("Saldo inicial R$") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                    if (kind == "CARTAO") {
+                        OutlinedTextField(value = limStr, onValueChange = { limStr = it }, label = { Text("Limite cartão R$") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    vm.addFinanceAccount(
+                        code = code,
+                        name = name,
+                        kind = kind,
+                        initialBalance = balStr.replace(",", ".").toDoubleOrNull() ?: 0.0,
+                        cardLimit = limStr.replace(",", ".").toDoubleOrNull() ?: 0.0,
+                        billingDay = 15
+                    )
+                    showAddAccount = false
+                }) { Text("Salvar") }
+            },
+            dismissButton = { TextButton(onClick = { showAddAccount = false }) { Text("Cancelar") } }
+        )
+    }
 }
 
 @Composable
@@ -640,12 +708,12 @@ fun EcosystemHubScreen(vm: MainViewModel) {
     var newEventKind by remember { mutableStateOf("AGENDA") }
 
     val roadmapGroups = listOf(
-        "Metas e propósito (Ativo)" to "Objetivos, Metas SMART, Missões/XP, OKR, KPI, Roda da Vida (Radar), Ikigai, Maslow, CHA, Regras",
-        "Tarefas e tempo (Ativo)" to "Hoje, GTD, Regra 2 min, Tarefas, Kanban, Pomodoro, Ivy Lee, Hábitos, ALPEN 60/40, Gantt, Agenda, Lembretes, Contagem Regressiva",
-        "Projetos e processos (Fase 3 Ativa)" to "5W2H (ligado a Tarefas + Contas v4), PDCA, OODA, Kaizen, 5S, Scrum, RACI, Tartaruga, Fluxograma",
-        "Análise de problemas (Fase 3 Ativa)" to "Pareto 80/20 (gráfico), Ishikawa (6M + 5 Porquês), SWOT, PESTEL, Business Model Canvas",
-        "Conhecimento & Comunicação (Fases 2 + 3 Ativas)" to "Anotações, Zettelkasten, Flashcards (SM-2), PAS, Storytelling, Slides, Infográfico, Mapa Mental, Outline, Nuvem de Palavras",
-        "Casa e finanças (Ativo + Fase 4)" to "Ativo: Contas Pessoais v4.0 + Orçamento 50% | Fase 4: Minimalismo, Ficha Técnica, Listas/Checklist, Backup JSON"
+        "Metas e propósito (100% Ativo)" to "Objetivos, Metas SMART, Missões/XP, OKR, KPI, Roda da Vida (Radar), Ikigai, Maslow, CHA, Regras, Mapa dos Objetivos, Quadro de Visão",
+        "Tarefas, listas e tempo (100% Ativo)" to "Hoje, GTD, Regra 2 min, Tarefas com filtros, Kanban, Pomodoro, Ivy Lee, Hábitos, ALPEN 60/40, Gantt, Roadmap, Bullet Journal, Listas/Checklist, Categorias/Tópicos, Agenda, Lembretes, Contagem Regressiva",
+        "Projetos e processos (100% Ativo)" to "5W2H (ligado a Tarefas + Contas v4), PDCA, OODA, Kaizen, 5S, Scrum, RACI, Tartaruga, Fluxograma",
+        "Análise de problemas (100% Ativo)" to "Pareto 80/20 (gráfico), Ishikawa (6M + 5 Porquês), SWOT, PESTEL, Business Model Canvas",
+        "Conhecimento & Comunicação (100% Ativo)" to "Anotações, Zettelkasten, Flashcards (SM-2), PAS, Storytelling, Slides, Infográfico, Mapa Mental, Outline, Nuvem de Palavras",
+        "Casa, finanças & Backup (100% Ativo)" to "Contas Pessoais v4.0 (contas, cartões, orçamento personalizável), Minimalismo (ligado a receitas), Ficha Técnica, Backup/Compartilhamento"
     )
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -654,12 +722,14 @@ fun EcosystemHubScreen(vm: MainViewModel) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val labels = listOf(
                 "Zettelkasten & Cards",
+                "Listas / Bullet / Roadmap",
+                "Casa / Ficha / Backup",
                 "Projetos & Processos",
                 "Análise (Pareto/SWOT)",
                 "Comunicação",
                 "Agenda/Lembretes",
                 "Contagem Regressiva",
-                "Mapa Ecossistema"
+                "Mapa 100% Ativo"
             )
             items(labels.indices.toList()) { idx ->
                 FilterChip(selected = subMode == idx, onClick = { subMode = idx }, label = { Text(labels[idx]) })
@@ -669,10 +739,12 @@ fun EcosystemHubScreen(vm: MainViewModel) {
 
         when (subMode) {
             0 -> KnowledgeScreen(vm)
-            1 -> ProjectsHubScreen(vm)
-            2 -> AnalysisHubScreen(vm)
-            3 -> CommunicationHubScreen(vm)
-            4 -> {
+            1 -> ListsAndCategoriesHubScreen(vm)
+            2 -> HomeProductHubScreen(vm)
+            3 -> ProjectsHubScreen(vm)
+            4 -> AnalysisHubScreen(vm)
+            5 -> CommunicationHubScreen(vm)
+            6 -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     item(key = "agenda_form") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -695,7 +767,7 @@ fun EcosystemHubScreen(vm: MainViewModel) {
                     }
                 }
             }
-            5 -> CountdownSection(vm)
+            7 -> CountdownSection(vm)
             else -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     items(roadmapGroups, key = { "group_${it.first}" }) { (group, desc) ->
