@@ -206,10 +206,128 @@ data class AlpenBlockEntity(
     val isDone: Boolean = false
 )
 
+// ======================== FASE 3 ENTITIES ========================
+
+@Entity(tableName = "five_w2h")
+data class FiveW2HEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val what: String,
+    val why: String,
+    val whereText: String,
+    val whenText: String,
+    val who: String,
+    val how: String,
+    val costAmount: Double = 0.0,
+    val isDone: Boolean = false
+)
+
+@Entity(tableName = "improvement_cycles")
+data class ImprovementCycleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val framework: String, // PDCA, OODA, KAIZEN
+    val title: String,
+    val step1: String,
+    val step2: String,
+    val step3: String,
+    val step4: String,
+    val beforeVal: Double = 0.0,
+    val afterVal: Double = 0.0,
+    val isDone: Boolean = false
+)
+
+@Entity(tableName = "five_s")
+data class FiveSEntity(
+    @PrimaryKey val id: Int = 1,
+    val seiri: Int = 7,
+    val seiton: Int = 7,
+    val seiso: Int = 7,
+    val seiketsu: Int = 6,
+    val shitsuke: Int = 6
+)
+
+@Entity(tableName = "scrum_items")
+data class ScrumItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sprintName: String,
+    val title: String,
+    val points: Int = 3,
+    val status: String = "BACKLOG" // BACKLOG, SPRINT, DONE
+)
+
+@Entity(tableName = "raci_items")
+data class RaciItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val activity: String,
+    val responsible: String,
+    val accountable: String,
+    val consulted: String,
+    val informed: String
+)
+
+@Entity(tableName = "process_items")
+data class ProcessModelEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String, // TARTARUGA, FLUXOGRAMA
+    val title: String,
+    val field1: String,
+    val field2: String,
+    val field3: String,
+    val field4: String,
+    val field5: String,
+    val field6: String
+)
+
+@Entity(tableName = "pareto_items")
+data class ParetoItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val cause: String,
+    val frequency: Double
+)
+
+@Entity(tableName = "ishikawa_items")
+data class IshikawaEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val problem: String,
+    val category6M: String,
+    val cause: String,
+    val why1: String,
+    val why2: String,
+    val why3: String,
+    val why4: String,
+    val why5: String,
+    val rootCause: String
+)
+
+@Entity(tableName = "strategy_boards")
+data class StrategyBoardEntity(
+    @PrimaryKey val boardType: String, // SWOT, PESTEL, CANVAS, PAS, STORYTELLING
+    val title: String,
+    val b1: String = "",
+    val b2: String = "",
+    val b3: String = "",
+    val b4: String = "",
+    val b5: String = "",
+    val b6: String = "",
+    val b7: String = "",
+    val b8: String = "",
+    val b9: String = ""
+)
+
+@Entity(tableName = "comm_items")
+data class CommItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String, // SLIDE, INFO, MINDMAP, OUTLINE
+    val title: String,
+    val parentOrGroup: String,
+    val detail: String,
+    val minutes: Int = 2
+)
+
 // ======================== DAO ========================
 
 @Dao
 interface AppDao {
+    // Fase 1
     @Query("SELECT * FROM categories ORDER BY name ASC")
     fun observeCategories(): Flow<List<CategoryEntity>>
 
@@ -294,6 +412,7 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertUserStats(stats: UserStatsEntity)
 
+    // Fase 2
     @Query("SELECT * FROM key_results ORDER BY isKpi ASC, id DESC")
     fun observeKeyResults(): Flow<List<KeyResultEntity>>
 
@@ -317,9 +436,6 @@ interface AppDao {
 
     @Query("SELECT * FROM self_profile WHERE id = 1")
     fun observeSelfProfile(): Flow<SelfProfileEntity?>
-
-    @Query("SELECT * FROM self_profile WHERE id = 1")
-    suspend fun getSelfProfileOnce(): SelfProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSelfProfile(profile: SelfProfileEntity)
@@ -404,6 +520,103 @@ interface AppDao {
 
     @Delete
     suspend fun deleteAlpenBlock(block: AlpenBlockEntity)
+
+    // Fase 3
+    @Query("SELECT * FROM five_w2h ORDER BY isDone ASC, id DESC")
+    fun observeFiveW2H(): Flow<List<FiveW2HEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFiveW2H(item: FiveW2HEntity)
+
+    @Update
+    suspend fun updateFiveW2H(item: FiveW2HEntity)
+
+    @Delete
+    suspend fun deleteFiveW2H(item: FiveW2HEntity)
+
+    @Query("SELECT * FROM improvement_cycles ORDER BY isDone ASC, id DESC")
+    fun observeCycles(): Flow<List<ImprovementCycleEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCycle(item: ImprovementCycleEntity)
+
+    @Update
+    suspend fun updateCycle(item: ImprovementCycleEntity)
+
+    @Delete
+    suspend fun deleteCycle(item: ImprovementCycleEntity)
+
+    @Query("SELECT * FROM five_s WHERE id = 1")
+    fun observeFiveS(): Flow<FiveSEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFiveS(item: FiveSEntity)
+
+    @Query("SELECT * FROM scrum_items ORDER BY CASE status WHEN 'SPRINT' THEN 0 WHEN 'BACKLOG' THEN 1 ELSE 2 END, id DESC")
+    fun observeScrum(): Flow<List<ScrumItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertScrum(item: ScrumItemEntity)
+
+    @Update
+    suspend fun updateScrum(item: ScrumItemEntity)
+
+    @Delete
+    suspend fun deleteScrum(item: ScrumItemEntity)
+
+    @Query("SELECT * FROM raci_items ORDER BY id DESC")
+    fun observeRaci(): Flow<List<RaciItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRaci(item: RaciItemEntity)
+
+    @Delete
+    suspend fun deleteRaci(item: RaciItemEntity)
+
+    @Query("SELECT * FROM process_items ORDER BY id ASC")
+    fun observeProcesses(): Flow<List<ProcessModelEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProcess(item: ProcessModelEntity)
+
+    @Delete
+    suspend fun deleteProcess(item: ProcessModelEntity)
+
+    @Query("SELECT * FROM pareto_items ORDER BY frequency DESC")
+    fun observePareto(): Flow<List<ParetoItemEntity>>
+
+    @Query("SELECT COUNT(*) FROM pareto_items")
+    suspend fun countPareto(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPareto(item: ParetoItemEntity)
+
+    @Delete
+    suspend fun deletePareto(item: ParetoItemEntity)
+
+    @Query("SELECT * FROM ishikawa_items ORDER BY id DESC")
+    fun observeIshikawa(): Flow<List<IshikawaEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertIshikawa(item: IshikawaEntity)
+
+    @Delete
+    suspend fun deleteIshikawa(item: IshikawaEntity)
+
+    @Query("SELECT * FROM strategy_boards")
+    fun observeBoards(): Flow<List<StrategyBoardEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBoard(item: StrategyBoardEntity)
+
+    @Query("SELECT * FROM comm_items ORDER BY id ASC")
+    fun observeCommItems(): Flow<List<CommItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCommItem(item: CommItemEntity)
+
+    @Delete
+    suspend fun deleteCommItem(item: CommItemEntity)
 }
 
 @Database(
@@ -425,9 +638,19 @@ interface AppDao {
         FlashcardEntity::class,
         CountdownEntity::class,
         GanttItemEntity::class,
-        AlpenBlockEntity::class
+        AlpenBlockEntity::class,
+        FiveW2HEntity::class,
+        ImprovementCycleEntity::class,
+        FiveSEntity::class,
+        ScrumItemEntity::class,
+        RaciItemEntity::class,
+        ProcessModelEntity::class,
+        ParetoItemEntity::class,
+        IshikawaEntity::class,
+        StrategyBoardEntity::class,
+        CommItemEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -452,13 +675,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS five_w2h (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, what TEXT NOT NULL, why TEXT NOT NULL, whereText TEXT NOT NULL, whenText TEXT NOT NULL, who TEXT NOT NULL, how TEXT NOT NULL, costAmount REAL NOT NULL, isDone INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS improvement_cycles (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, framework TEXT NOT NULL, title TEXT NOT NULL, step1 TEXT NOT NULL, step2 TEXT NOT NULL, step3 TEXT NOT NULL, step4 TEXT NOT NULL, beforeVal REAL NOT NULL, afterVal REAL NOT NULL, isDone INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS five_s (id INTEGER NOT NULL PRIMARY KEY, seiri INTEGER NOT NULL, seiton INTEGER NOT NULL, seiso INTEGER NOT NULL, seiketsu INTEGER NOT NULL, shitsuke INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS scrum_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sprintName TEXT NOT NULL, title TEXT NOT NULL, points INTEGER NOT NULL, status TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS raci_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, activity TEXT NOT NULL, responsible TEXT NOT NULL, accountable TEXT NOT NULL, consulted TEXT NOT NULL, informed TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS process_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, field1 TEXT NOT NULL, field2 TEXT NOT NULL, field3 TEXT NOT NULL, field4 TEXT NOT NULL, field5 TEXT NOT NULL, field6 TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS pareto_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, cause TEXT NOT NULL, frequency REAL NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS ishikawa_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, problem TEXT NOT NULL, category6M TEXT NOT NULL, cause TEXT NOT NULL, why1 TEXT NOT NULL, why2 TEXT NOT NULL, why3 TEXT NOT NULL, why4 TEXT NOT NULL, why5 TEXT NOT NULL, rootCause TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS strategy_boards (boardType TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, b1 TEXT NOT NULL, b2 TEXT NOT NULL, b3 TEXT NOT NULL, b4 TEXT NOT NULL, b5 TEXT NOT NULL, b6 TEXT NOT NULL, b7 TEXT NOT NULL, b8 TEXT NOT NULL, b9 TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS comm_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, parentOrGroup TEXT NOT NULL, detail TEXT NOT NULL, minutes INTEGER NOT NULL)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "ecossistema_produtividade.db"
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
