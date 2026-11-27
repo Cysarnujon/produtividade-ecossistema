@@ -72,7 +72,7 @@ fun TodayScreen(vm: MainViewModel) {
         if (ivyLeeTasks.isEmpty()) {
             item { Text("Nenhuma tarefa marcada para o Ivy Lee hoje.", style = MaterialTheme.typography.bodySmall) }
         } else {
-            items(ivyLeeTasks, key = { it.id }) { task ->
+            items(ivyLeeTasks, key = { "task_${it.id}" }) { task ->
                 ElevatedCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = false, onCheckedChange = { vm.setTaskStatus(task, "DONE") })
@@ -86,7 +86,7 @@ fun TodayScreen(vm: MainViewModel) {
         }
 
         item { Text("Hábitos Diários", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        items(habits, key = { it.id }) { habit ->
+        items(habits, key = { "habit_${it.id}" }) { habit ->
             val doneToday = habit.lastCompletedEpochDay == today
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +100,7 @@ fun TodayScreen(vm: MainViewModel) {
         }
 
         item { Text("Agenda e Lembretes de Hoje", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        items(todayReminders, key = { it.id }) { ev ->
+        items(todayReminders, key = { "event_${it.id}" }) { ev ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = ev.isDone, onCheckedChange = { vm.toggleEventDone(ev) })
@@ -156,7 +156,7 @@ fun ActionScreen(vm: MainViewModel) {
         when (mode) {
             0 -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(tasks, key = { it.id }) { task ->
+                    items(tasks, key = { "list_${it.id}" }) { task ->
                         ElevatedCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -206,7 +206,7 @@ fun ActionScreen(vm: MainViewModel) {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf("TODO" to "A Fazer", "DOING" to "Fazendo", "DONE" to "Feito").forEach { (statusCode, title) ->
                         val colTasks = tasks.filter { it.status == statusCode }
-                        item {
+                        item(key = "header_$statusCode") {
                             Text("$title (${colTasks.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         items(colTasks, key = { "${statusCode}_${it.id}" }) { task ->
@@ -339,7 +339,7 @@ fun GoalsScreen(vm: MainViewModel) {
             }
         }
 
-        items(goals, key = { it.goal.id }) { item ->
+        items(goals, key = { "goal_${it.goal.id}" }) { item ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -379,7 +379,7 @@ fun GoalsScreen(vm: MainViewModel) {
             }
         }
 
-        items(habits, key = { "h_${it.id}" }) { habit ->
+        items(habits, key = { "habit_${it.id}" }) { habit ->
             val doneToday = habit.lastCompletedEpochDay == LocalDate.now().toEpochDay()
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -521,7 +521,7 @@ fun FinanceV4Screen(vm: MainViewModel) {
         }
 
         item { Text("Lançamentos do mês (${monthTxs.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        items(monthTxs, key = { it.id }) { tx ->
+        items(monthTxs, key = { "tx_${it.id}" }) { tx ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -650,7 +650,7 @@ fun EcosystemHubScreen(vm: MainViewModel) {
             }
         }
 
-        items(events, key = { it.id }) { ev ->
+        items(events, key = { "ev_${it.id}" }) { ev ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = ev.isDone, onCheckedChange = { vm.toggleEventDone(ev) })
@@ -664,7 +664,7 @@ fun EcosystemHubScreen(vm: MainViewModel) {
             Text("Mapa do Ecossistema (57 ferramentas)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
 
-        items(roadmapGroups) { (group, desc) ->
+        items(roadmapGroups, key = { "group_${it.first}" }) { (group, desc) ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(group, fontWeight = FontWeight.Bold)
